@@ -121,7 +121,7 @@ class WidgetService {
       case 'advancing':
         return '${rec.stepMinutes}m earlier step';
       case 'holding':
-        return rec.holdReason == 'consolidating' ? 'Settling in' : 'Holding steady';
+        return const {'consolidating', 'at_goal'}.contains(rec.holdReason) ? 'Settling in' : 'Holding steady';
       case 'regressing':
         return 'Anchored · resume soon';
       case 'achieved':

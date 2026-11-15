@@ -243,7 +243,7 @@ class TonightTargetCard extends StatelessWidget {
       case 'advancing':
         return '${rec.stepMinutes}m earlier step';
       case 'holding':
-        return rec.holdReason == 'consolidating' ? 'Settling in' : 'Holding steady';
+        return const {'consolidating', 'at_goal'}.contains(rec.holdReason) ? 'Settling in' : 'Holding steady';
       case 'regressing':
         return 'Anchored · resume soon';
       case 'achieved':
@@ -290,6 +290,7 @@ class TonightTargetCard extends StatelessWidget {
       case 'holding':
         return switch (rec.holdReason) {
           'consolidating' => 'Holding: letting your body clock catch up',
+          'at_goal' => 'Holding: at your goal, letting your usual time catch up',
           'missed' => 'Holding: repeating last night\'s target',
           'lead_cap' => 'Holding: already ${rec.shiftMinutes}m ahead of your usual time',
           'late_wake' => 'Holding: wake on time to unlock the next step',
