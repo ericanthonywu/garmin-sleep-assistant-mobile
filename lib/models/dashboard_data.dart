@@ -1,4 +1,5 @@
 import '../utils/time_formatter.dart';
+import 'sleep_calendar_data.dart';
 import 'sleep_data.dart';
 import 'sleep_recommendation.dart';
 
@@ -83,6 +84,18 @@ class WeeklySleepItem {
       bedtime: json['bedtime'],
       wakeTime: json['wakeTime'] ?? json['wake_time'],
       magnesiumTaken: json['magnesiumTaken'] == true,
+    );
+  }
+
+  factory WeeklySleepItem.fromCalendarDay(SleepCalendarDay day) {
+    return WeeklySleepItem(
+      date: day.date,
+      sleepHours: day.sleepHours,
+      sleepSecs: day.sleepSecs,
+      sleepScore: day.sleepScore,
+      bedtime: day.bedtime,
+      wakeTime: day.wakeTime,
+      magnesiumTaken: day.magnesiumTaken,
     );
   }
 }

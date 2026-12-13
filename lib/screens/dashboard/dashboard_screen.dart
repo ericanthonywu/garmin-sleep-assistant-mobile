@@ -161,7 +161,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
         const SizedBox(height: 18),
 
-        // 2. Daily Sleep & Wake Schedule Timeline Chart
+        // 2. Daily Sleep & Wake Schedule Timeline Chart (Last Night)
         DailySleepScheduleChart(
           bedtime: data.bedtime,
           wakeTime: data.wakeTime,
@@ -176,11 +176,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ),
         const SizedBox(height: 18),
 
-        // 2. Priority 2: 7-Day Sleep Consistency Chart
+        // 3. Weekly / Monthly Bedtime & Wake Trends Chart
         WeeklySleepChart(
           weeklyData: data.weeklyChart,
           targetBedtime: data.sleepEngineRecommendation?.recommendedBedtime,
           latestCutoff: data.sleepEngineRecommendation?.latestBedtimeCutoff,
+          onFetchRange: (startDate, endDate) async {
+            final res = await ref.read(apiServiceProvider).getSleepCalendar(
+                  startDate: startDate,
+                  endDate: endDate,
+                );
+            return res.days.map(WeeklySleepItem.fromCalendarDay).toList();
+          },
+          onOpenDayDetails: (dateStr) {
+            ref.read(selectedDateProvider.notifier).setDate(dateStr);
+            context.go('/sleep');
+          },
         ),
         const SizedBox(height: 18),
 
@@ -258,7 +269,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         SizedBox(height: 18),
         ShimmerLoading(width: double.infinity, height: 180, borderRadius: 16),
         SizedBox(height: 18),
-        ShimmerLoading(width: double.infinity, height: 100, borderRadius: 16),
+        ShimmerLoading(width: double.infinity, height: 340, borderRadius: 16),
         SizedBox(height: 18),
         ShimmerLoading(width: 160, height: 160, borderRadius: 80),
         SizedBox(height: 18),

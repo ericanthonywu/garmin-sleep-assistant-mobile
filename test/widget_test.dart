@@ -5,6 +5,7 @@ import 'package:garmin_momcare/app.dart';
 import 'package:garmin_momcare/models/dashboard_data.dart';
 import 'package:garmin_momcare/models/sleep_recommendation.dart';
 import 'package:garmin_momcare/providers/dashboard_provider.dart';
+import 'package:garmin_momcare/screens/dashboard/widgets/daily_sleep_schedule_chart.dart';
 import 'package:garmin_momcare/screens/dashboard/widgets/weekly_sleep_chart.dart';
 import 'package:garmin_momcare/screens/dashboard/widgets/tonight_target_card.dart';
 import 'package:garmin_momcare/models/sleep_calendar_data.dart';
@@ -64,7 +65,12 @@ void main() {
     expect(find.byType(MomCareApp), findsOneWidget);
     expect(find.text('85'), findsOneWidget); // Sleep score
     expect(find.text('Morning Briefing'), findsOneWidget);
-    expect(find.text('7-DAY SLEEP SCHEDULE'), findsOneWidget);
+    expect(find.text('SLEEP & WAKE TRENDS'), findsOneWidget);
+
+    // Verify DailySleepScheduleChart is positioned above WeeklySleepChart
+    final trendsTop = tester.getTopLeft(find.byType(WeeklySleepChart)).dy;
+    final dailyTop = tester.getTopLeft(find.byType(DailySleepScheduleChart)).dy;
+    expect(dailyTop, lessThan(trendsTop));
 
     // Tap Morning Briefing FAB to open modal sheet
     await tester.tap(find.text('Morning Briefing'));
@@ -90,7 +96,7 @@ void main() {
     expect(find.text('Morning Briefing'), findsOneWidget);
   });
 
-  testWidgets('WeeklySleepChart renders bed and wake schedule and toggles views', (WidgetTester tester) async {
+  testWidgets('WeeklySleepChart renders schedule/trend/duration views and Weekly/Monthly filter', (WidgetTester tester) async {
     final mockWeekly = [
       WeeklySleepItem(
         date: '2026-09-21',
@@ -113,13 +119,39 @@ void main() {
         bedtime: '01:00',
         wakeTime: '07:00',
       ),
+      WeeklySleepItem(
+        date: '2026-09-24',
+        sleepHours: 7.5,
+        sleepScore: 84,
+        bedtime: '23:45',
+        wakeTime: '07:15',
+      ),
     ];
+
+    String? fetchedStart;
+    String? fetchedEnd;
 
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: WeeklySleepChart(weeklyData: mockWeekly),
+            child: WeeklySleepChart(
+              weeklyData: mockWeekly,
+              onFetchRange: (start, end) async {
+                fetchedStart = start;
+                fetchedEnd = end;
+                return List.generate(30, (i) {
+                  final day = (i + 1).toString().padLeft(2, '0');
+                  return WeeklySleepItem(
+                    date: '2026-09-$day',
+                    sleepHours: 7.2,
+                    sleepScore: 80,
+                    bedtime: i < 15 ? '01:30' : '00:45',
+                    wakeTime: '08:15',
+                  );
+                });
+              },
+            ),
           ),
         ),
       ),
@@ -127,19 +159,29 @@ void main() {
 
     await tester.pump();
 
-    // Verify Title & View Toggle
-    expect(find.text('7-DAY SLEEP SCHEDULE'), findsOneWidget);
+    // Verify Title, Period Filter & View Toggles
+    expect(find.text('SLEEP & WAKE TRENDS'), findsOneWidget);
+    expect(find.text('Weekly'), findsOneWidget);
+    expect(find.text('Monthly'), findsOneWidget);
     expect(find.text('Schedule'), findsOneWidget);
+    expect(find.text('Trend'), findsOneWidget);
     expect(find.text('Duration'), findsWidgets);
 
-    // Verify Schedule View Guidelines
-    expect(find.text('🎯 Target 2:00 AM'), findsOneWidget);
+    // Verify Summary KPIs & Schedule View Guidelines
+    expect(find.text('AVG BEDTIME'), findsOneWidget);
+    expect(find.text('AVG WAKE'), findsOneWidget);
+    expect(find.text('AVG SLEEP'), findsOneWidget);
+    expect(find.text('🎯 2:00 AM'), findsOneWidget);
+
+    // Toggle to Trend View
+    await tester.tap(find.text('Trend'));
+    await tester.pump();
+    expect(find.text('Bedtime'), findsOneWidget);
+    expect(find.text('Wake Time'), findsOneWidget);
 
     // Toggle to Duration View
     await tester.tap(find.text('Duration').first);
     await tester.pump();
-
-
     expect(find.text('>=7h'), findsOneWidget);
     expect(find.text('6-7h'), findsOneWidget);
 
@@ -147,14 +189,34 @@ void main() {
     await tester.tap(find.text('Schedule'));
     await tester.pump();
 
-    // Expand 7-Day History Table
-    expect(find.text('View 7-Day History Table'), findsOneWidget);
-    await tester.tap(find.text('View 7-Day History Table'));
+    // Switch to Monthly filter and verify range loading & monthly table toggle
+    await tester.tap(find.text('Monthly'));
+    await tester.pumpAndSettle();
+
+    expect(fetchedStart, '2026-09-01');
+    expect(fetchedEnd, '2026-09-30');
+    expect(find.text('September 2026'), findsOneWidget);
+    expect(find.text('View Monthly History Table'), findsOneWidget);
+
+    // Expand Monthly History Table
+    await tester.ensureVisible(find.text('View Monthly History Table'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View Monthly History Table'));
     await tester.pump();
 
     expect(find.text('Hide Daily History Table'), findsOneWidget);
     expect(find.text('Bedtime'), findsOneWidget);
     expect(find.text('Wake'), findsOneWidget);
+
+    // Navigate to previous month and verify callback range updates
+    await tester.ensureVisible(find.byIcon(Icons.chevron_left_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+    await tester.pumpAndSettle();
+
+    expect(fetchedStart, '2026-08-01');
+    expect(fetchedEnd, '2026-08-31');
+    expect(find.text('August 2026'), findsOneWidget);
   });
 
   testWidgets('TonightTargetCard renders magnesium reminder and handles logging toggle', (WidgetTester tester) async {

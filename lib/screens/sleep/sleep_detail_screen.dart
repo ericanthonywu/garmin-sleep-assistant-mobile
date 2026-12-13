@@ -447,9 +447,21 @@ class _SleepDetailScreenState extends ConsumerState<SleepDetailScreen> {
           const SizedBox(height: 16),
         ],
 
-        // Historical 7-Day Sleep & Wake Schedule
+        // Historical Weekly / Monthly Sleep & Wake Schedule Trends
         if (weeklyList.isNotEmpty) ...[
-          WeeklySleepChart(weeklyData: weeklyList),
+          WeeklySleepChart(
+            weeklyData: weeklyList,
+            onFetchRange: (startDate, endDate) async {
+              final res = await ref.read(apiServiceProvider).getSleepCalendar(
+                    startDate: startDate,
+                    endDate: endDate,
+                  );
+              return res.days.map(WeeklySleepItem.fromCalendarDay).toList();
+            },
+            onOpenDayDetails: (dateStr) {
+              ref.read(selectedDateProvider.notifier).setDate(dateStr);
+            },
+          ),
           const SizedBox(height: 16),
         ],
       ],

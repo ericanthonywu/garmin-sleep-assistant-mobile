@@ -95,6 +95,33 @@ class TimeFormatter {
     }
   }
 
+  /// Formats minutes past noon (e.g. 840 -> '2:00 AM', or '2A' when compact=true).
+  static String formatMinutesPastNoon(num minutesPastNoon, {bool compact = false}) {
+    final wrapped = ((minutesPastNoon.round() % 1440) + 1440) % 1440;
+    final totalMinsFromMidnight = (wrapped + 720) % 1440;
+    final hour = totalMinsFromMidnight ~/ 60;
+    final minute = totalMinsFromMidnight % 60;
+    final displayHour = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour);
+
+    if (compact) {
+      final period = hour >= 12 ? 'P' : 'A';
+      if (minute == 0) return '$displayHour$period';
+      return '$displayHour:${minute.toString().padLeft(2, '0')}$period';
+    }
+
+    final period = hour >= 12 ? 'PM' : 'AM';
+    return '$displayHour:${minute.toString().padLeft(2, '0')} $period';
+  }
+
+  /// Normalizes a wake time past noon if it falls on or before bedtime (e.g. 12:30 PM wake).
+  static int wakeMinutesPastNoon(int hour, int minute, {int? bedMinutesPastNoon}) {
+    var wakeMin = toMinutesPastNoon(hour, minute);
+    if (bedMinutesPastNoon != null && wakeMin <= bedMinutesPastNoon) {
+      wakeMin += 1440;
+    }
+    return wakeMin;
+  }
+
   /// Formats seconds into 'Xh Ym', or '--' when unknown.
   static String formatDurationSecs(num? secs) {
     if (secs == null || secs <= 0) return '--';
